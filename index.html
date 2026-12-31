@@ -8,6 +8,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Anton&family=League+Gothic&display=swap" rel="stylesheet" />
+    <link rel="icon" type="image/svg+xml"
+        href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2307396b'/%3E%3Crect x='15' y='11' width='34' height='42' rx='4' fill='%23ffffff'/%3E%3Ccircle cx='25' cy='22' r='4.5' fill='%230284c7'/%3E%3Crect x='32' y='19' width='12' height='3' rx='1.5' fill='%2307396b'/%3E%3Crect x='32' y='24' width='9' height='2.5' rx='1.25' fill='%2394a3b8'/%3E%3Crect x='20' y='33' width='24' height='3' rx='1.5' fill='%23cbd5e1'/%3E%3Crect x='20' y='39' width='20' height='3' rx='1.5' fill='%23cbd5e1'/%3E%3Crect x='20' y='45' width='14' height='3' rx='1.5' fill='%230284c7'/%3E%3C/svg%3E" />
     <script src="./assets/js/3.4.17.js"></script>
     <script src="./assets/js/vue.global.prod.js"></script>
     <script src="./assets/js/fontawesome/all.min.js"></script>
@@ -18,7 +20,7 @@
     <div id="app">
         <header class="toolbar no-print">
             <div>
-                <strong>CV Dinámico con Formulario</strong>
+                <strong>Generador de CV by ZERO.EP</strong>
                 <span class="meta"> · {{ pages.length }} páginas · {{ isMeasuring ? "Midiendo..." : "Listo" }}</span>
             </div>
             <div class="actions">
@@ -28,9 +30,6 @@
                 <button type="button" @click="showForm = !showForm">
                     {{ showForm ? "Ocultar formulario" : "Mostrar formulario" }}
                 </button>
-                <DIV><i class="fa-solid fa-user" style="font-size: 40px; color: red;"></i>
-                    <i class="fa-brands fa-github" style="font-size: 40px; color: blue;"></i>
-                </DIV>
                 <button type="button" @click="exportJson">Exportar JSON</button>
                 <button type="button" @click="triggerImport">Importar JSON</button>
                 <input ref="fileInputRef" type="file" accept="application/json" class="hidden" @change="importJson" />
