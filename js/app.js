@@ -50,18 +50,18 @@ const { createApp, ref, reactive, computed, watch, onMounted } = Vue;
             return {
                 template: "classic",
                 theme: { ...colorPresets[0] },
-         cv: {
-    names: "Joe",
-    surnames: "Doe Smith",
-    role: "FULL STACK DEVELOPER",
-    email: "joe.doe@example.com",
-    phone: "+51 987 654 321",
-    location: "Lima, Perú",
-    linkedin: "linkedin.com/in/joe-doe",
-    portfolio: "https://joedoe.dev",
-    photo: "",
-    profile: "Desarrollador Full Stack con experiencia en el diseño, desarrollo e implementación de aplicaciones web. Especializado en JavaScript, Vue.js, React, Node.js y bases de datos SQL. Capacidad para desarrollar soluciones escalables, optimizar procesos y trabajar en equipos multidisciplinarios, aplicando buenas prácticas de programación y metodologías ágiles."
-},                                           
+                cv: {
+                    names: "Joe",
+                    surnames: "Doe Smith",
+                    role: "FULL STACK DEVELOPER",
+                    email: "joe.doe@example.com",
+                    phone: "+51 987 654 321",
+                    location: "Lima, Perú",
+                    linkedin: "linkedin.com/in/joe-doe",
+                    portfolio: "https://joedoe.dev",
+                    photo: "",
+                    profile: "Desarrollador Full Stack con experiencia en el diseño, desarrollo e implementación de aplicaciones web. Especializado en JavaScript, Vue.js, React, Node.js y bases de datos SQL. Capacidad para desarrollar soluciones escalables, optimizar procesos y trabajar en equipos multidisciplinarios, aplicando buenas prácticas de programación y metodologías ágiles."
+                },                                           
                 education: [],
                 experiences: [],
                 certifications: [],
@@ -105,7 +105,10 @@ const { createApp, ref, reactive, computed, watch, onMounted } = Vue;
                 const fileInputRef = ref(null);
                 const measureRef = ref(null);
                 const pages = ref([]);
-                const isMeasuring = ref(false);
+                const isMeasuring = ref(false);                
+                const lastSavedAt = ref("");
+                const hasUnsavedChanges = ref(false);
+                const isInitialMount = ref(true);
 
                 const tabs = computed(() => [
                     { id: "personal", label: "Personal" },
@@ -302,6 +305,22 @@ const { createApp, ref, reactive, computed, watch, onMounted } = Vue;
                     runPagination();
                 }
 
+                function saveNow() {
+                    clearTimeout(saveTimer);
+                    try {
+                        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+                        hasUnsavedChanges.value = false;
+                        lastSavedAt.value = new Date().toLocaleTimeString("es-PE", {
+                            hour: "2-digit",
+                            minute: "2-digit",
+                            second: "2-digit"
+                        });
+                        console.log(localStorage.getItem(STORAGE_KEY))
+                    } catch (e) {
+                        alert("No se pudo guardar en localStorage (posible falta de espacio)." + e.toString());
+                    }
+                }
+
                 function exportJson() {
                     const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
                     const url = URL.createObjectURL(blob);
@@ -366,6 +385,7 @@ const { createApp, ref, reactive, computed, watch, onMounted } = Vue;
                     removeItem,
                     moveItem,
                     resetDemo,
+                    saveNow,
                     exportJson,
                     triggerImport,
                     importJson,

@@ -33,6 +33,10 @@
                 <button type="button" @click="exportJson">Exportar JSON</button>
                 <button type="button" @click="triggerImport">Importar JSON</button>
                 <input ref="fileInputRef" type="file" accept="application/json" class="hidden" @change="importJson" />
+                <button type="button" class="primary" @click="saveNow">
+                    {{ hasUnsavedChanges ? "Guardar cambios *" : "Guardado" }}
+                </button>
+                <span v-if="lastSavedAt" class="meta">({{ lastSavedAt }})</span>
                 <button type="button" class="danger" @click="resetDemo">Restablecer</button>
                 <button type="button" @click="runPagination">Recalcular</button>
                 <button type="button" class="primary" @click="printNow">Imprimir / PDF</button>
