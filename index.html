@@ -1,0 +1,708 @@
+<!doctype html>
+<html lang="es">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>CV GENERATOR | ZERO.EP</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Anton&family=League+Gothic&display=swap" rel="stylesheet" />
+    <script src="./assets/js/3.4.17.js"></script>
+    <script src="./assets/js/vue.global.prod.js"></script>
+    <script src="./assets/js/fontawesome/all.min.js"></script>
+    <link rel="stylesheet" href="css/styles.css" />
+</head>
+
+<body>
+    <div id="app">
+        <header class="toolbar no-print">
+            <div>
+                <strong>CV Dinámico con Formulario</strong>
+                <span class="meta"> · {{ pages.length }} páginas · {{ isMeasuring ? "Midiendo..." : "Listo" }}</span>
+            </div>
+            <div class="actions">
+                <select v-model="state.template" aria-label="Diseño del CV">
+                    <option v-for="tpl in templates" :key="tpl.id" :value="tpl.id">Diseño: {{ tpl.label }}</option>
+                </select>
+                <button type="button" @click="showForm = !showForm">
+                    {{ showForm ? "Ocultar formulario" : "Mostrar formulario" }}
+                </button>
+                <DIV><i class="fa-solid fa-user" style="font-size: 40px; color: red;"></i>
+                    <i class="fa-brands fa-github" style="font-size: 40px; color: blue;"></i>
+                </DIV>
+                <button type="button" @click="exportJson">Exportar JSON</button>
+                <button type="button" @click="triggerImport">Importar JSON</button>
+                <input ref="fileInputRef" type="file" accept="application/json" class="hidden" @change="importJson" />
+                <button type="button" class="danger" @click="resetDemo">Restablecer</button>
+                <button type="button" @click="runPagination">Recalcular</button>
+                <button type="button" class="primary" @click="printNow">Imprimir / PDF</button>
+            </div>
+        </header>
+
+        <div ref="measureRef" class="measure-box" :style="{ width: `${measureWidthPx}px` }" aria-hidden="true"></div>
+
+        <div class="workspace" :class="{ 'form-hidden': !showForm }">
+            <!-- PANEL DE FORMULARIO -->
+            <aside v-if="showForm" class="form-panel no-print">
+                <div class="form-panel-header">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold uppercase tracking-wider text-slate-700">Editor del CV</span>
+                        <span
+                            class="inline-flex items-center gap-1 text-[11px] text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full font-medium">
+                            <i class="fa-solid fa-check-circle text-[10px]"></i> Auto-guardado
+                        </span>
+                    </div>
+                    <nav class="form-tabs" aria-label="Secciones del formulario">
+                        <button v-for="tab in tabs" :key="tab.id" type="button" class="form-tab"
+                            :class="{ active: activeTab === tab.id }" @click="activeTab = tab.id">
+                            {{ tab.label }}
+                        </button>
+                    </nav>
+                </div>
+
+                <div class="form-panel-body">
+                    <!-- DISEÑO Y TEMA -->
+                    <section v-show="activeTab === 'theme'">
+                        <div class="section-label-row">
+                            <h2>Plantilla del CV</h2>
+                        </div>
+                        <div class="template-grid">
+                            <button v-for="tpl in templates" :key="tpl.id" type="button" class="template-card"
+                                :class="{ active: state.template === tpl.id }" @click="state.template = tpl.id">
+                                <div class="template-mock">
+                                    <template v-if="tpl.id === 'classic'">
+                                        <div class="w-3/5 bg-slate-200"></div>
+                                        <div class="w-2/5 rounded-tl-md" :style="{ background: state.theme.surface }">
+                                        </div>
+                                    </template>
+                                    <template v-else-if="tpl.id === 'executive'">
+                                        <div class="w-2/5" :style="{ background: state.theme.primary }"></div>
+                                        <div class="w-3/5 bg-white"></div>
+                                    </template>
+                                    <template v-else-if="tpl.id === 'minimal'">
+                                        <div class="flex-col w-full bg-white p-1 gap-1 flex">
+                                            <div class="h-1.5 w-2/3" :style="{ background: state.theme.primary }"></div>
+                                            <div class="h-1 w-full bg-slate-200"></div>
+                                        </div>
+                                    </template>
+                                    <template v-else>
+                                        <div class="flex-col w-full bg-white flex">
+                                            <div class="h-1/2 w-full" :style="{ background: state.theme.primary }">
+                                            </div>
+                                            <div class="h-1/2 w-full p-0.5 flex gap-0.5">
+                                                <div class="w-1/2 rounded-xs"
+                                                    :style="{ background: state.theme.surface }"></div>
+                                                <div class="w-1/2 rounded-xs bg-slate-200"></div>
+                                            </div>
+                                        </div>
+                                    </template>
+                                </div>
+                                <strong>{{ tpl.label }}</strong>
+                                <span>{{ tpl.subtitle }}</span>
+                            </button>
+                        </div>
+
+                        <div class="section-label-row">
+                            <h2>Paletas rápidas</h2>
+                        </div>
+                        <div class="grid grid-cols-2 gap-1.5 mb-3">
+                            <button v-for="preset in colorPresets" :key="preset.name" type="button"
+                                class="px-2.5 py-2 text-xs font-semibold rounded-lg border border-slate-200 bg-white hover:border-sky-500 flex items-center gap-2 cursor-pointer text-left"
+                                @click="applyPreset(preset)">
+                                <span class="w-3.5 h-3.5 rounded-full shrink-0"
+                                    :style="{ background: preset.primary }"></span>
+                                <span>{{ preset.name }}</span>
+                            </button>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <div v-for="cfg in themeFields" :key="cfg.key" class="field">
+                                <label>{{ cfg.label }}</label>
+                                <input v-model="state.theme[cfg.key]" type="color" class="h-9 p-1 cursor-pointer" />
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- PERSONAL -->
+                    <section v-show="activeTab === 'personal'">
+                        <div class="section-label-row">
+                            <h2>Identidad y contacto</h2>
+                        </div>
+                        <div class="photo-drop mb-3">
+                            <img v-if="state.cv.photo" :src="state.cv.photo" alt="Vista previa" class="photo-thumb" />
+                            <div v-else
+                                class="photo-thumb flex items-center justify-center bg-slate-100 text-slate-400">
+                                <i class="fa-solid fa-user"></i>
+                            </div>
+                            <div class="flex-1 min-w-0">
+                                <label class="block text-[11px] font-bold text-slate-600 mb-1">Foto de perfil</label>
+                                <input type="file" accept="image/*" class="text-xs w-full" @change="onPhotoUpload" />
+                                <button v-if="state.cv.photo" type="button"
+                                    class="text-[11px] text-red-600 font-semibold mt-1 cursor-pointer"
+                                    @click="state.cv.photo = ''">Quitar foto</button>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-2">
+                            <div class="field"><label>Apellidos</label><input v-model="state.cv.surnames" type="text"
+                                    placeholder="Carrión Torres" /></div>
+                            <div class="field"><label>Nombres</label><input v-model="state.cv.names" type="text"
+                                    placeholder="José Pepito" /></div>
+                        </div>
+                        <div class="field">
+                            <div class="field"><label>Profesion / Cargo</label><input v-model="state.cv.role"
+                                    type="text" placeholder="Ing. de Sistemas" /></div>
+                        </div>
+                        <div v-for="f in contactFields" :key="f.key" class="field">
+                            <label>{{ f.label }}</label>
+                            <div class="input-wrap">
+                                <input v-model="state.cv[f.key]" :type="f.type || 'text'"
+                                    :placeholder="f.placeholder || ''" />
+                            </div>
+                        </div>
+                        <div class="field">
+                            <label>Perfil profesional</label>
+                            <textarea v-model="state.cv.profile"
+                                placeholder="Resumen de experiencia, fortalezas y objetivo profesional..."></textarea>
+                        </div>
+                    </section>
+
+                    <!-- EXPERIENCIA -->
+                    <section v-show="activeTab === 'experience'">
+                        <div class="section-label-row">
+                            <h2>Experiencia laboral</h2>
+                        </div>
+                        <div v-for="(exp, idx) in state.experiences" :key="exp.id" class="card-editor">
+                            <div class="card-editor-top">
+                                <button type="button"
+                                    class="text-left flex-1 truncate cursor-pointer bg-transparent border-0 p-0 font-bold text-slate-800"
+                                    @click="toggleCard(exp.id)">
+                                    <i class="fa-solid fa-chevron-right text-[10px] mr-1.5 transition-transform"
+                                        :class="{ 'rotate-90': openCards[exp.id] !== false }"></i>
+                                    {{ exp.role || `Experiencia #${idx + 1}` }}
+                                </button>
+                                <div class="mini-btns">
+                                    <button type="button" @click="moveItem(state.experiences, idx, -1)"
+                                        :disabled="idx === 0">↑</button>
+                                    <button type="button" @click="moveItem(state.experiences, idx, 1)"
+                                        :disabled="idx === state.experiences.length - 1">↓</button>
+                                    <button type="button" class="del"
+                                        @click="removeItem(state.experiences, idx)">×</button>
+                                </div>
+                            </div>
+                            <div v-show="openCards[exp.id] !== false">
+                                <div class="field"><label>Periodo</label><input v-model="exp.period" type="text"
+                                        placeholder="Abril, 2026 - Diciembre, 2026" /></div>
+                                <div class="field"><label>Cargo</label><input v-model="exp.role" type="text" /></div>
+                                <div class="grid grid-cols-2 gap-2">
+                                    <div class="field"><label>Entidad</label><input v-model="exp.entity" type="text" />
+                                    </div>
+                                    <div class="field"><label>Lugar</label><input v-model="exp.location" type="text" />
+                                    </div>
+                                </div>
+                                <div class="field"><label>Funciones</label><textarea
+                                        v-model="exp.description"></textarea></div>
+                            </div>
+                        </div>
+                        <button type="button" class="add-btn" @click="addExperience">+ Agregar experiencia</button>
+                    </section>
+
+                    <!-- ESTUDIOS -->
+                    <section v-show="activeTab === 'education'">
+                        <div class="section-label-row">
+                            <h2>Educación</h2>
+                        </div>
+                        <div v-for="(edu, idx) in state.education" :key="edu.id" class="card-editor">
+                            <div class="card-editor-top">
+                                <span>{{ edu.degree || `Educación #${idx + 1}` }}</span>
+                                <div class="mini-btns">
+                                    <button type="button" @click="moveItem(state.education, idx, -1)"
+                                        :disabled="idx === 0">↑</button>
+                                    <button type="button" @click="moveItem(state.education, idx, 1)"
+                                        :disabled="idx === state.education.length - 1">↓</button>
+                                    <button type="button" class="del"
+                                        @click="removeItem(state.education, idx)">×</button>
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-2 gap-2">
+                                <div class="field"><label>Periodo</label><input v-model="edu.period" type="text"
+                                        placeholder="2020 - 2025" /></div>
+                                <div class="field"><label>Lugar</label><input v-model="edu.location" type="text" />
+                                </div>
+                            </div>
+                            <div class="field"><label>Grado / Carrera</label><input v-model="edu.degree" type="text" />
+                            </div>
+                            <div class="field"><label>Institución</label><input v-model="edu.institution" type="text" />
+                            </div>
+                            <div class="field"><label>Detalle (opcional)</label><textarea
+                                    v-model="edu.description"></textarea></div>
+                        </div>
+                        <button type="button" class="add-btn" @click="addEducation">+ Agregar educación</button>
+
+                        <div class="section-label-row">
+                            <h2>Certificaciones</h2>
+                        </div>
+                        <div v-for="(cert, idx) in state.certifications" :key="cert.id" class="card-editor">
+                            <div class="card-editor-top">
+                                <span>{{ cert.title || `Certificación #${idx + 1}` }}</span>
+                                <div class="mini-btns">
+                                    <button type="button" @click="moveItem(state.certifications, idx, -1)"
+                                        :disabled="idx === 0">↑</button>
+                                    <button type="button" @click="moveItem(state.certifications, idx, 1)"
+                                        :disabled="idx === state.certifications.length - 1">↓</button>
+                                    <button type="button" class="del"
+                                        @click="removeItem(state.certifications, idx)">×</button>
+                                </div>
+                            </div>
+                            <div class="field"><label>Título</label><input v-model="cert.title" type="text" /></div>
+                            <div class="field"><label>Institución</label><input v-model="cert.issuer" type="text" />
+                            </div>
+                            <div class="grid grid-cols-2 gap-2">
+                                <div class="field"><label>Fecha</label><input v-model="cert.date" type="text" /></div>
+                                <div class="field"><label>Horas</label><input v-model="cert.hours" type="text"
+                                        placeholder="80 horas" /></div>
+                            </div>
+                        </div>
+                        <button type="button" class="add-btn" @click="addCertification">+ Agregar certificación</button>
+                    </section>
+
+                    <!-- SKILLS UNIFICADAS -->
+                    <section v-show="activeTab === 'skills'">
+                        <template v-for="grp in skillSections" :key="grp.key">
+                            <div class="section-label-row">
+                                <h2>{{ grp.title }}</h2>
+                            </div>
+                            <div v-for="(item, idx) in state[grp.key]" :key="item.id" class="card-editor">
+                                <div class="card-editor-top">
+                                    <span>#{{ idx + 1 }} {{ item.name || grp.singular }}</span>
+                                    <div class="mini-btns">
+                                        <button type="button" @click="moveItem(state[grp.key], idx, -1)"
+                                            :disabled="idx === 0">↑</button>
+                                        <button type="button" @click="moveItem(state[grp.key], idx, 1)"
+                                            :disabled="idx === state[grp.key].length - 1">↓</button>
+                                        <button type="button" class="del"
+                                            @click="removeItem(state[grp.key], idx)">×</button>
+                                    </div>
+                                </div>
+                                <div class="field"><label>{{ grp.nameLabel }}</label><input v-model="item.name"
+                                        type="text" :placeholder="grp.placeholder" /></div>
+                                <div v-if="grp.hasDetails" class="field">
+                                    <label>Detalles (entre paréntesis)</label>
+                                    <input v-model="item.details" type="text" placeholder="Ej. Composition API, REST" />
+                                </div>
+                                <div class="field">
+                                    <label>Nivel</label>
+                                    <input v-model="item.level" type="text" />
+                                    <div class="chip-row">
+                                        <button v-for="lvl in grp.levels" :key="lvl" type="button" class="level-chip"
+                                            :class="{ active: item.level === lvl }" @click="item.level = lvl">{{ lvl
+                                            }}</button>
+                                    </div>
+                                </div>
+                            </div>
+                            <button type="button" class="add-btn" @click="addSimpleItem(state[grp.key], grp.prefix)">+
+                                Agregar {{ grp.singular.toLowerCase() }}</button>
+                        </template>
+                    </section>
+                </div>
+            </aside>
+
+            <!-- VISTA PREVIA A4 -->
+            <main class="preview">
+                <section v-for="page in pages" :key="page.index" class="sheet" :class="`sheet--${state.template}`"
+                    :style="{
+                    '--cv-primary': state.theme.primary,
+                    '--cv-surface': state.theme.surface,
+                    '--cv-text': state.theme.text,
+                    '--cv-accent': state.theme.accent
+                }">
+                    <div class="sheet-body">
+                        <!-- 1. CLÁSICO -->
+                        <template v-if="state.template === 'classic'">
+                            <header v-if="page.index === 0"
+                                class="relative pl-10 pr-40 py-5 mr-12 mt-10 rounded-r-full flex items-center min-h-[132px]"
+                                :style="{ backgroundColor: state.theme.surface }">
+                                <div class="flex-1 min-w-0 text-center">
+                                    <h1 class="font-anton uppercase text-5xl leading-tight"
+                                        :style="{ color: state.theme.primary }">{{ state.cv.surnames }}</h1>
+                                    <h1 class="font-anton capitalize text-5xl leading-tight"
+                                        :style="{ color: state.theme.primary }">{{ state.cv.names }}</h1>
+                                    <h3 class="font-league-gothic uppercase text-2xl mt-1"
+                                        :style="{ color: state.theme.text }">{{ state.cv.role }}</h3>
+                                </div>
+                                <div v-if="state.cv.photo"
+                                    class="absolute -right-8 top-1/2 -translate-y-1/2 z-10 pointer-events-none">
+                                    <img :src="state.cv.photo" alt="Foto de perfil"
+                                        class="w-52 h-52 rounded-full object-cover border-[5px] ring-[12px] ring-white shadow-md"
+                                        :style="{ borderColor: state.theme.surface }" />
+                                </div>
+                            </header>
+                            <div v-else class="continued-banner opacity-70">
+                                <h3 class="font-anton text-lg mt-1 text-center inline-flex items-baseline justify-center gap-2 w-full"
+                                    :style="{ color: state.theme.primary }">
+                                    <span class="uppercase opacity-90">{{ state.cv.surnames }}</span>
+                                    <span class="capitalize opacity-75">{{ state.cv.names }}</span>
+                                </h3>
+                                <h4 class="font-league-gothic text-center uppercase text-md opacity-85"
+                                    :style="{ color: state.theme.text }">{{ state.cv.role }}</h4>
+                            </div>
+
+                            <div class="flex flex-1 items-stretch gap-4 px-14 pt-6">
+                                <div class="flex-1 min-w-0 pb-6">
+                                    <template v-for="(block, bIdx) in page.blocks" :key="`${block.id}-${bIdx}`">
+                                        <h2 v-if="block.kind === 'section'"
+                                            class="section-title inline-flex items-center gap-2 w-full font-anton"
+                                            :style="{ color: state.theme.primary }">
+                                            <i v-if="sectionIcons[block.sectionKey]"
+                                                :class="`${sectionIcons[block.sectionKey]} text-base`"></i>
+                                            <span>{{ block.title }}</span>
+                                            <span v-if="block.isContinuation" class="cont-tag">(cont.)</span>
+                                        </h2>
+                                        <div v-else-if="block.kind === 'profile'" class="cv-item font-cambria"
+                                            :style="{ color: state.theme.text }">
+                                            <div class="text-sm whitespace-pre-line">{{ block.text }}</div>
+                                        </div>
+                                        <div v-else-if="block.kind === 'education'"
+                                            class="cv-item cv-timeline-item font-cambria">
+                                            <div class="text-xs font-medium text-[#4F5356]">{{ block.data.period }}
+                                            </div>
+                                            <div class="font-semibold" :style="{ color: state.theme.text }">{{
+                                                block.data.degree }}</div>
+                                            <div class="flex justify-between text-xs text-[#737373] mb-1">
+                                                <span class="font-semibold">{{ block.data.institution }}</span><span>{{
+                                                    block.data.location }}</span>
+                                            </div>
+                                            <div v-if="block.data.description" class="text-sm whitespace-pre-line"
+                                                :style="{ color: state.theme.text }">{{ block.data.description }}</div>
+                                        </div>
+                                        <div v-else-if="block.kind === 'experience'"
+                                            class="cv-item cv-timeline-item font-cambria">
+                                            <div class="text-xs font-medium text-[#4F5356]">{{ block.data.period }}
+                                            </div>
+                                            <div class="font-semibold" :style="{ color: state.theme.text }">{{
+                                                block.data.role }}</div>
+                                            <div class="flex justify-between text-xs text-[#737373] mb-1">
+                                                <span class="font-semibold">{{ block.data.entity }}</span><span>{{
+                                                    block.data.location }}</span>
+                                            </div>
+                                            <div class="text-sm whitespace-pre-line"
+                                                :style="{ color: state.theme.text }">{{ block.data.description }}</div>
+                                        </div>
+                                        <div v-else-if="block.kind === 'certification'"
+                                            class="cv-timeline-item cv-item font-cambria">
+                                            <div class="flex justify-between gap-2">
+                                                <span class="font-semibold" :style="{ color: state.theme.text }">{{
+                                                    block.data.title }}</span>
+                                                <span class="text-xs font-medium shrink-0"
+                                                    :style="{ color: state.theme.text }">{{ block.data.date }}</span>
+                                            </div>
+                                            <div class="text-xs" :style="{ color: state.theme.text }">
+                                                {{ block.data.issuer }}<span v-if="block.data.hours"> · {{
+                                                    block.data.hours }}</span>
+                                            </div>
+                                        </div>
+                                    </template>
+                                </div>
+
+                                <div v-if="page.index === 0"
+                                    class="w-[40%] shrink-0 rounded-tl-[40px] p-6 text-sm -mr-14 self-stretch"
+                                    :style="{ backgroundColor: state.theme.surface }">
+                                    <div class="section-title inline-flex items-center gap-2 w-full font-anton"
+                                        :style="{ color: state.theme.primary }">
+                                        <i class="fa-solid fa-address-book text-sm"></i><span>Contacto</span>
+                                    </div>
+                                    <div class="font-cambria text-xs pl-1.5 space-y-1.5 break-words"
+                                        :style="{ color: state.theme.text }">
+                                        <div v-for="f in contactFields" :key="f.key" v-show="state.cv[f.key]"
+                                            class="flex items-start gap-2">
+                                            <i :class="`${f.icon} mt-1 w-4 text-center shrink-0`"
+                                                :style="{ color: state.theme.primary }"></i>
+                                            <span>{{ state.cv[f.key] }}</span>
+                                        </div>
+                                    </div>
+                                    <template v-for="grp in skillSections" :key="grp.key">
+                                        <template v-if="state[grp.key].length">
+                                            <div class="section-title inline-flex items-center gap-2 w-full font-anton mt-5"
+                                                :style="{ color: state.theme.primary }">
+                                                <i :class="`${grp.icon} text-sm`"></i><span>{{ grp.title }}</span>
+                                            </div>
+                                            <div class="font-cambria space-y-1.5 break-words"
+                                                :style="{ color: state.theme.text }">
+                                                <div v-for="item in state[grp.key]" :key="item.id"
+                                                    class="flex items-start justify-between gap-2 text-xs">
+                                                    <span class="flex items-start gap-2 min-w-0 text-justify">
+                                                        <span
+                                                            class="mt-[1px] flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-[8px] text-white"
+                                                            :style="{ backgroundColor: state.theme.primary }">
+                                                            <i :class="grp.badgeIcon"></i>
+                                                        </span>
+                                                        <span>
+                                                            <span class="font-semibold">{{ item.name }}</span>
+                                                            <span v-if="grp.hasDetails && item.details?.trim()"
+                                                                class="text-[#4F5356] font-normal"> ({{
+                                                                item.details.trim() }})</span>
+                                                        </span>
+                                                    </span>
+                                                    <span v-if="item.level" class="text-[#4F5356] shrink-0">{{
+                                                        item.level }}</span>
+                                                </div>
+                                            </div>
+                                        </template>
+                                    </template>
+                                </div>
+                            </div>
+                        </template>
+
+                        <!-- 2. EJECUTIVO -->
+                        <template v-else-if="state.template === 'executive'">
+                            <div class="flex flex-1 items-stretch">
+                                <aside v-if="page.index === 0"
+                                    class="w-[34%] shrink-0 p-6 text-white flex flex-col gap-5"
+                                    :style="{ backgroundColor: state.theme.primary }">
+                                    <div class="flex flex-col items-center text-center">
+                                        <img v-if="state.cv.photo" :src="state.cv.photo" alt="Foto de perfil"
+                                            class="w-32 h-32 rounded-full object-cover border-4 border-white/80 shadow-md mb-3" />
+                                        <div class="text-xs uppercase tracking-widest text-white/80">{{ state.cv.role }}
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <div
+                                            class="text-xs font-bold uppercase tracking-widest border-b border-white/30 pb-1 mb-2">
+                                            Contacto</div>
+                                        <div class="text-xs space-y-1.5 break-words text-white/95">
+                                            <div v-for="f in contactFields" :key="f.key" v-show="state.cv[f.key]">
+                                                <i :class="`${f.icon} mr-2 w-3.5`"></i>{{ state.cv[f.key] }}
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div v-for="grp in skillSections" :key="grp.key" v-show="state[grp.key].length">
+                                        <div
+                                            class="text-xs font-bold uppercase tracking-widest border-b border-white/30 pb-1 mb-2">
+                                            {{ grp.title }}</div>
+                                        <div class="space-y-1.5 text-xs">
+                                            <div v-for="item in state[grp.key]" :key="item.id"
+                                                class="flex justify-between gap-2">
+                                                <span class="font-semibold">{{ item.name }}</span>
+                                                <span class="text-white/75 shrink-0">{{ item.level }}</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </aside>
+                                <div class="flex-1 min-w-0 p-8">
+                                    <header v-if="page.index === 0" class="pb-4 mb-4 border-b-2"
+                                        :style="{ borderColor: state.theme.surface }">
+                                        <h1 class="text-3xl font-extrabold uppercase tracking-wide"
+                                            :style="{ color: state.theme.primary }">{{ state.cv.names }} {{
+                                            state.cv.surnames }}</h1>
+                                        <p class="text-sm font-semibold uppercase tracking-wider mt-1"
+                                            :style="{ color: state.theme.accent }">{{ state.cv.role }}</p>
+                                    </header>
+                                    <div v-else class="continued-banner mb-3 px-0">
+                                        <strong class="text-sm uppercase" :style="{ color: state.theme.primary }">{{
+                                            state.cv.names }} {{ state.cv.surnames }}</strong>
+                                        <span class="text-xs text-slate-500 ml-2">(continuación)</span>
+                                    </div>
+                                    <template v-for="(block, bIdx) in page.blocks" :key="`${block.id}-${bIdx}`">
+                                        <h2 v-if="block.kind === 'section'" class="section-title"
+                                            :style="{ color: state.theme.primary }">{{ block.title }} <span
+                                                v-if="block.isContinuation" class="cont-tag">(cont.)</span></h2>
+                                        <div v-else-if="block.kind === 'profile'"
+                                            class="cv-item text-sm whitespace-pre-line"
+                                            :style="{ color: state.theme.text }">{{ block.text }}</div>
+                                        <div v-else-if="block.kind === 'education' || block.kind === 'experience'"
+                                            class="cv-item cv-timeline-item">
+                                            <div class="text-xs font-semibold" :style="{ color: state.theme.accent }">{{
+                                                block.data.period }}</div>
+                                            <div class="font-bold" :style="{ color: state.theme.primary }">{{
+                                                block.data.degree || block.data.role }}</div>
+                                            <div class="flex justify-between text-xs text-slate-500 mb-1"><span>{{
+                                                    block.data.institution || block.data.entity }}</span><span>{{
+                                                    block.data.location }}</span></div>
+                                            <div v-if="block.data.description" class="text-sm whitespace-pre-line"
+                                                :style="{ color: state.theme.text }">{{ block.data.description }}</div>
+                                        </div>
+                                        <div v-else-if="block.kind === 'certification'"
+                                            class="cv-item cv-timeline-item">
+                                            <div class="flex justify-between gap-2"><span class="font-semibold"
+                                                    :style="{ color: state.theme.text }">{{ block.data.title
+                                                    }}</span><span class="text-xs shrink-0"
+                                                    :style="{ color: state.theme.accent }">{{ block.data.date }}</span>
+                                            </div>
+                                            <div class="text-xs text-slate-500">{{ block.data.issuer }}<span
+                                                    v-if="block.data.hours"> · {{ block.data.hours }}</span></div>
+                                        </div>
+                                    </template>
+                                </div>
+                            </div>
+                        </template>
+
+                        <!-- 3. MINIMALISTA -->
+                        <template v-else-if="state.template === 'minimal'">
+                            <div class="px-12 pt-10 pb-6">
+                                <header v-if="page.index === 0" class="pb-5 mb-5 border-b"
+                                    :style="{ borderColor: state.theme.primary }">
+                                    <div class="flex items-center justify-between gap-6">
+                                        <div>
+                                            <h1 class="font-cambria text-4xl font-bold tracking-tight"
+                                                :style="{ color: state.theme.primary }">{{ state.cv.names }} <span
+                                                    class="uppercase">{{ state.cv.surnames }}</span></h1>
+                                            <p class="text-xs uppercase tracking-[0.18em] mt-1.5"
+                                                :style="{ color: state.theme.accent }">{{ state.cv.role }}</p>
+                                            <div class="flex flex-wrap gap-x-4 gap-y-1 text-xs mt-3"
+                                                :style="{ color: state.theme.text }">
+                                                <span v-for="f in contactFields" :key="f.key"
+                                                    v-show="state.cv[f.key]">{{ state.cv[f.key] }}</span>
+                                            </div>
+                                        </div>
+                                        <img v-if="state.cv.photo" :src="state.cv.photo" alt="Foto de perfil"
+                                            class="w-24 h-24 rounded-full object-cover shrink-0 border"
+                                            :style="{ borderColor: state.theme.primary }" />
+                                    </div>
+                                </header>
+                                <div v-else class="continued-banner mb-4 px-0">
+                                    <span class="font-cambria font-semibold" :style="{ color: state.theme.primary }">{{
+                                        state.cv.names }} {{ state.cv.surnames }}</span>
+                                    <span class="text-xs text-slate-400 ml-2">(cont.)</span>
+                                </div>
+                                <template v-for="(block, bIdx) in page.blocks" :key="`${block.id}-${bIdx}`">
+                                    <h2 v-if="block.kind === 'section'" class="section-title"
+                                        :style="{ color: state.theme.primary }">{{ block.title }} <span
+                                            v-if="block.isContinuation" class="cont-tag">(cont.)</span></h2>
+                                    <div v-else-if="block.kind === 'profile'"
+                                        class="cv-item font-cambria text-sm whitespace-pre-line"
+                                        :style="{ color: state.theme.text }">{{ block.text }}</div>
+                                    <div v-else-if="block.kind === 'education' || block.kind === 'experience'"
+                                        class="cv-item cv-timeline-item font-cambria">
+                                        <div class="flex justify-between text-xs text-slate-500"><span
+                                                class="font-semibold" :style="{ color: state.theme.primary }">{{
+                                                block.data.degree || block.data.role }}</span><span>{{ block.data.period
+                                                }}</span></div>
+                                        <div class="text-xs text-slate-500 mb-1">{{ block.data.institution ||
+                                            block.data.entity }} · {{ block.data.location }}</div>
+                                        <div v-if="block.data.description" class="text-sm whitespace-pre-line"
+                                            :style="{ color: state.theme.text }">{{ block.data.description }}</div>
+                                    </div>
+                                    <div v-else-if="block.kind === 'certification'"
+                                        class="cv-item cv-timeline-item font-cambria">
+                                        <div class="flex justify-between gap-2 text-xs"><span class="font-semibold"
+                                                :style="{ color: state.theme.text }">{{ block.data.title }}</span><span
+                                                class="shrink-0 text-slate-500">{{ block.data.date }}</span></div>
+                                        <div class="text-xs text-slate-500">{{ block.data.issuer }}<span
+                                                v-if="block.data.hours"> · {{ block.data.hours }}</span></div>
+                                    </div>
+                                </template>
+                                <div v-if="page.index === pages.length - 1 && hasSkills"
+                                    class="mt-6 pt-4 border-t grid grid-cols-3 gap-4 text-xs font-cambria"
+                                    :style="{ borderColor: state.theme.surface, color: state.theme.text }">
+                                    <div v-for="grp in skillSections" :key="grp.key" v-show="state[grp.key].length">
+                                        <div class="font-bold uppercase tracking-wider mb-1.5"
+                                            :style="{ color: state.theme.primary }">{{ grp.title }}</div>
+                                        <div v-for="item in state[grp.key]" :key="item.id" class="mb-1"><strong>{{
+                                                item.name }}</strong><span v-if="item.level"> · {{ item.level }}</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </template>
+
+                        <!-- 4. MODERNO -->
+                        <template v-else>
+                            <header v-if="page.index === 0" class="px-10 pt-8 pb-7 text-white flex items-center gap-6"
+                                :style="{ backgroundColor: state.theme.primary }">
+                                <img v-if="state.cv.photo" :src="state.cv.photo" alt="Foto de perfil"
+                                    class="w-28 h-28 rounded-2xl object-cover shrink-0 border-2 border-white/70 shadow-md" />
+                                <div class="min-w-0 flex-1">
+                                    <div class="text-xs uppercase tracking-[0.2em] text-white/75 font-semibold">{{
+                                        state.cv.role }}</div>
+                                    <h1 class="font-anton uppercase text-4xl leading-tight mt-1">{{ state.cv.names }}
+                                        <span class="opacity-90">{{ state.cv.surnames }}</span>
+                                    </h1>
+                                    <div class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-white/90 mt-2.5">
+                                        <span v-for="f in contactFields" :key="f.key" v-show="state.cv[f.key]"><i
+                                                :class="`${f.icon} mr-1.5`"></i>{{ state.cv[f.key] }}</span>
+                                    </div>
+                                </div>
+                            </header>
+                            <div v-else class="continued-banner px-10 flex justify-between items-center"
+                                :style="{ backgroundColor: state.theme.surface }">
+                                <strong class="text-xs uppercase tracking-wider"
+                                    :style="{ color: state.theme.primary }">{{ state.cv.names }} {{ state.cv.surnames
+                                    }}</strong>
+                                <span class="text-xs text-slate-600">{{ state.cv.role }}</span>
+                            </div>
+                            <div class="px-10 pt-6 pb-6 flex-1">
+                                <template v-for="(block, bIdx) in page.blocks" :key="`${block.id}-${bIdx}`">
+                                    <h2 v-if="block.kind === 'section'" class="section-title"
+                                        :style="{ color: state.theme.primary }">{{ block.title }} <span
+                                            v-if="block.isContinuation" class="cont-tag">(cont.)</span></h2>
+                                    <div v-else-if="block.kind === 'profile'"
+                                        class="cv-item rounded-lg p-3.5 my-1 text-sm whitespace-pre-line"
+                                        :style="{ backgroundColor: state.theme.surface, color: state.theme.text }">{{
+                                        block.text }}</div>
+                                    <div v-else-if="block.kind === 'education' || block.kind === 'experience'"
+                                        class="cv-item cv-timeline-item">
+                                        <div class="flex justify-between text-xs font-semibold"
+                                            :style="{ color: state.theme.accent }"><span>{{ block.data.degree ||
+                                                block.data.role }}</span><span>{{ block.data.period }}</span></div>
+                                        <div class="text-xs text-slate-500 mb-1">{{ block.data.institution ||
+                                            block.data.entity }} · {{ block.data.location }}</div>
+                                        <div v-if="block.data.description" class="text-sm whitespace-pre-line"
+                                            :style="{ color: state.theme.text }">{{ block.data.description }}</div>
+                                    </div>
+                                    <div v-else-if="block.kind === 'certification'" class="cv-item cv-timeline-item">
+                                        <div class="flex justify-between gap-2 text-xs"><span class="font-semibold"
+                                                :style="{ color: state.theme.text }">{{ block.data.title }}</span><span
+                                                class="shrink-0 font-semibold" :style="{ color: state.theme.accent }">{{
+                                                block.data.date }}</span></div>
+                                        <div class="text-xs text-slate-500">{{ block.data.issuer }}<span
+                                                v-if="block.data.hours"> · {{ block.data.hours }}</span></div>
+                                    </div>
+                                </template>
+                                <div v-if="page.index === pages.length - 1 && hasSkills"
+                                    class="mt-6 grid grid-cols-3 gap-3 text-xs">
+                                    <div v-for="grp in skillSections" :key="grp.key" v-show="state[grp.key].length"
+                                        class="rounded-xl p-3.5"
+                                        :style="{ backgroundColor: state.theme.surface, color: state.theme.text }">
+                                        <div class="font-bold uppercase tracking-wider mb-2"
+                                            :style="{ color: state.theme.primary }">{{ grp.title }}</div>
+                                        <div v-for="item in state[grp.key]" :key="item.id"
+                                            class="flex justify-between gap-1 mb-1">
+                                            <span class="font-semibold">{{ item.name }}</span><span
+                                                class="text-slate-500">{{ item.level }}</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </template>
+                    </div>
+
+                    <footer v-if="page.index > 0 || state.template === 'minimal' || state.template === 'modern'"
+                        class="sheet-footer sheet-footer--geometric">
+                        <svg class="footer-wave-svg" viewBox="0 0 1000 140" preserveAspectRatio="none"
+                            aria-hidden="true">
+                            <defs>
+                                <linearGradient :id="`cvFooterTop-${page.index}`" x1="0%" y1="0%" x2="100%" y2="0%">
+                                    <stop offset="0%" :stop-color="state.theme.surface" />
+                                    <stop offset="100%" :stop-color="state.theme.primary" />
+                                </linearGradient>
+                                <linearGradient :id="`cvFooterBot-${page.index}`" x1="100%" y1="0%" x2="0%" y2="0%">
+                                    <stop offset="0%" :stop-color="state.theme.primary" />
+                                    <stop offset="100%" :stop-color="state.theme.surface" />
+                                </linearGradient>
+                            </defs>
+                            <polygon points="0,34 1000,26 1000,140 0,140" :fill="`url(#cvFooterTop-${page.index})`"
+                                opacity="0.3" />
+                            <polygon points="0,126 1000,42 1000,52 0,136" fill="#ffffff" />
+                            <polygon points="0,136 1000,52 1000,140 0,140" :fill="`url(#cvFooterBot-${page.index})`"
+                                opacity="0.3" />
+                        </svg>
+                    </footer>
+                </section>
+            </main>
+        </div>
+    </div>
+
+    <script src="js/app.js"></script>
+</body>
+
+</html>
