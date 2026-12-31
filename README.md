@@ -1,4 +1,4 @@
-# CV Dinámico (`cv-generador`)
+# CV Dinámico (`cv-generator`)
 
 Aplicación web 100 % client-side (sin backend) para editar, previsualizar en formato A4, paginar automáticamente y exportar a PDF mediante impresión (`window.print()`) un currículum vitae con cuatro plantillas intercambiables.
 
@@ -14,7 +14,7 @@ Aplicación web 100 % client-side (sin backend) para editar, previsualizar en fo
 ## Estructura del proyecto
 
 ```text
-cv-generador/
+cv-generator/
 ├── assets/
 │   ├── css/
 │   │   └── all.css              # Estilos de Font Awesome (locales)
